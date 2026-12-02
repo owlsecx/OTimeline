@@ -1,0 +1,6 @@
+/OTimeline
+*.exe
+*.test
+*.out
+dist/
+build/
