@@ -1,60 +1,147 @@
-# 🦉 OTimeline
+<h1 align="center">🦉 OTimeline</h1>
+
+<p align="center"><b>Filesystem Super-Timeline</b><br/>
+walk · bodyfile · MACB · temporal anomalies · ATT&CK · grade</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0c10?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Category-Forensics%20/%20DFIR-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0-blue?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Part%20of-OwlSec%20Toolkit-7b5ea7?style=flat-square"/>
-  <img src="https://img.shields.io/badge/Version-1.0-cyan?style=flat-square"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Go-1.22%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
-> **OTimeline** — Filesystem Super-Timeline ║
+<p align="center">
+  <a href="https://github.com/owlsecx/OTimeline/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://owlsec.org"><b>owlsec.org</b></a>
+</p>
 
 ---
 
-> ⚠️ **AUTHORISED USE ONLY** — Use only on systems you own or have explicit written permission to test. Unauthorised use is illegal.
+> ⚠️ **AUTHORISED USE ONLY** — Build timelines only from filesystem images and hosts you are authorised to analyse. Unauthorised use is illegal.
 
 ---
 
 ## 📌 Overview
 
-OTimeline is an offline-first OwlSec tool for Filesystem Super-Timeline. It provides an interactive cyan terminal UI and a full CLI with multi-format export (TXT, Markdown, JSON, CSV, SARIF), designed for authorized security work on Linux.
+> 🔓 **OTimeline is fully open source.** The complete source code is published in
+> this repository under the GNU GPL-3.0. Nothing is hidden: read it, build it, audit it.
+
+A timeline is where a filesystem tells you what happened and when. OTimeline walks a directory tree, records each file's MACB times into the classic **bodyfile** format, and builds the super-timeline from it — then looks for the things that shouldn't be there: a future `mtime`, timestamps that disagree with each other, the quiet signatures of timestomping. Findings come graded and tagged to MITRE ATT&CK, and it carries a reference for the bodyfile fields, the common timeline source types, and the Windows USN reason codes, so you don't have to keep the cheat-sheet in another window.
+
+---
+
+## 💭 Why I built this
+
+Super-timelines from multiple filesystem sources were a mess of scripts. I wanted one offline builder that merges, grades and exports a readable timeline for the report. That is OTimeline.
+
+— Khaled.s.Haddad
 
 ---
 
 ## ✨ Features
 
-- Build filesystem super-timelines from local evidence sources
-- Bodyfile-oriented workflows and source listing helpers
-- ATT&CK-aware tagging where timeline events map cleanly
-- Offline DFIR-friendly processing
-- Interactive exploration plus CLI batch mode
-- Export timelines to standard report formats
+- **Filesystem super-timeline** from authorised images and hosts
+- **Merge / grade / export** for report-ready output
+- Reference material and ATT&CK notes
+- txt / md / json / SARIF reports
+- Interactive menu, demo and built-in self-test
+- Standard library only — one static binary, fully offline
 
 ---
 
 ## ⚙️ Requirements
 
 - **Linux**
-- **Go 1.21+** (stdlib only; `CGO_ENABLED=0`)
+- From source: Go 1.22 or newer (standard library only)
+
+---
+
+## 📥 Install / Download
+
+**Prebuilt Linux x86-64 binary** — download `OTimeline` from the
+[v1.0 release](https://github.com/owlsecx/OTimeline/releases/tag/v1.0):
+
+```bash
+chmod +x OTimeline
+./OTimeline
+```
+
+**From source:**
+
+```bash
+git clone https://github.com/owlsecx/OTimeline.git
+cd OTimeline
+go build -o OTimeline .
+./OTimeline
+# or install it into your Go bin directory:
+go install github.com/owlsecx/OTimeline@latest
+```
 
 ---
 
 ## 🚀 Usage
 
 ```bash
-go build -ldflags="-s -w" -o OTimeline OTimeline.go
-./OTimeline --help
-./OTimeline --path /evidence --bodyfile
-./OTimeline --input bodyfile.txt --format json
-./OTimeline --list-sources
+# walk a tree and get the graded findings report
+OTimeline --input /mnt/evidence
+
+# emit raw bodyfile lines (feed another tool, or diff later)
+OTimeline --input /mnt/evidence --bodyfile --format txt
+
+# machine-readable, for a case file or a pipeline
+OTimeline --input /mnt/evidence --format json --output timeline.json
+
+# SARIF for a dashboard
+OTimeline --input /mnt/evidence --format sarif --output timeline.sarif
+
+# synthetic walkthrough, no evidence needed
+OTimeline --demo
 ```
+
+Run `OTimeline` with no flags for the interactive menu. `--help` lists every flag.
+
+---
+
+## 🗂️ Project layout
+
+```
+main.go       flags, CLI / TUI dispatch and the demo
+ui.go         colours, banner, prompts and tables
+report.go     finding model, grading and TXT/MD/JSON/CSV/SARIF export
+timeline.go   the tree walk, bodyfile I/O, windowing and anomaly detection
+reference.go  bodyfile-field docs, timeline sources and USN reason codes
+mitre.go      ATT&CK technique reference
+util.go       hashing, entropy, little-endian readers and FILETIME helpers
+help.go       in-app help pages
+selftest.go   round-trip and parser self-tests
+```
+
+---
+
+## 🔍 Transparency
+
+OTimeline is fully open source: the complete code is in this repository, so you can
+read exactly what it does. **No telemetry, no analytics, no licence check-in.**
+It uses only the Go standard library. Verify it yourself — read the source.
+
+Release signing, GPL compliance and vulnerability reporting:
+[**TRUST.md**](https://github.com/owlsecx/owl-os/blob/main/TRUST.md)
+
+---
+
+## 🤝 Feedback
+
+Found a bug or have an idea? Open an
+[issue](https://github.com/owlsecx/OTimeline/issues). Pull requests are welcome.
 
 ---
 
 ## 📦 Part of OwlSec Toolkit
 
-This tool is part of the **OwlSec** suite — a collection of 275+ security and privacy tools.
+OTimeline is part of the **OwlSec Toolkit**: 275+ original security and privacy
+tools, shipped in [Owl OS](https://github.com/owlsecx/owl-os).
 
 🔗 [owlsec.org](https://owlsec.org)
 
@@ -62,8 +149,6 @@ This tool is part of the **OwlSec** suite — a collection of 275+ security and 
 
 ## ©️ License
 
-**GNU General Public License v3.0** — © 2026 Owlsec LLC
+© 2026 Khaled.s.Haddad / Owlsec LLC
 
-This tool is free software: its full source code is published in this repository and you may study, modify and redistribute it under the GPL-3.0.
-
-> Other OwlSec tools are separate, independent programs under their own terms; many remain proprietary.
+Released under the [GNU General Public License v3.0](LICENSE).
