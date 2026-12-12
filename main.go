@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const VERSION = "2.0.0"
+const VERSION = "1.0"
 
 func writeUsageHeader(w io.Writer, extra string) {
 	fmt.Fprintf(w, "%s — %s\n", APPNAME, TAGLINE)
