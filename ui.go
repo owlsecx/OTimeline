@@ -93,7 +93,7 @@ func prompt(label string) string {
 
 func pause() {
 	fmt.Print(col("\n  [↩] Press Enter to continue...", YLW))
-	stdin.ReadString('\n')
+	readLine()
 }
 
 func stripANSI(s string) string {

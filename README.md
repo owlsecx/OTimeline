@@ -4,16 +4,16 @@
 walk · bodyfile · MACB · temporal anomalies · ATT&CK · grade</p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000" alt="Platform Linux"/>
-  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000" alt="Category OForensics"/>
-  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000" alt="License GPL-3.0-only"/>
-  <img src="https://img.shields.io/badge/Go-1.22%2B-0a0a0a?style=flat-square&labelColor=b30000" alt="Go 1.22+"/>
-  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000" alt="OwlSec Toolkit"/>
-  <img src="https://img.shields.io/badge/Version-1.0-0a0a0a?style=flat-square&labelColor=b30000" alt="Version 1.0"/>
+  <img src="https://img.shields.io/badge/Platform-Linux-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Category-OForensics-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/License-GPL--3.0--only-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Go-1.22%2B-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/OwlSec-Toolkit-0a0a0a?style=flat-square&labelColor=b30000"/>
+  <img src="https://img.shields.io/badge/Version-2.0.0-0a0a0a?style=flat-square&labelColor=b30000"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/owlsecx/OTimeline/releases/tag/v1.0"><b>⬇️ Download v1.0</b></a> ·
+  <a href="https://github.com/owlsecx/OTimeline/releases/tag/v2.0.0"><b>⬇️ Download v2.0.0</b></a> ·
   <a href="https://owlsec.org"><b>owlsec.org</b></a>
 </p>
 
@@ -43,11 +43,13 @@ Super-timelines from multiple filesystem sources were a mess of scripts. I wante
 ## ✨ Features
 
 - **Filesystem super-timeline** from authorised images and hosts
-- **Merge / grade / export** for report-ready output
-- Reference material and ATT&CK notes
-- txt / md / json / SARIF reports
+- **Grade and export** for report-ready output
+- txt / md / json / csv / SARIF / HTML reports
 - Interactive menu, demo and built-in self-test
 - Standard library only — one static binary, fully offline
+- **All four times of every file** (modified, accessed, changed, birth), owner and mode as
+  the file system has them, in one chronological table
+- Reads a **Sleuth Kit bodyfile** too and writes one with `--bodyfile`
 
 ---
 
@@ -61,7 +63,7 @@ Super-timelines from multiple filesystem sources were a mess of scripts. I wante
 ## 📥 Install / Download
 
 **Prebuilt Linux x86-64 binary** — download `OTimeline` from the
-[v1.0 release](https://github.com/owlsecx/OTimeline/releases/tag/v1.0):
+[v2.0.0 release](https://github.com/owlsecx/OTimeline/releases/tag/v2.0.0):
 
 ```bash
 chmod +x OTimeline
@@ -98,9 +100,17 @@ OTimeline --input /mnt/evidence --format sarif --output timeline.sarif
 
 # synthetic walkthrough, no evidence needed
 OTimeline --demo
+
+# read a bodyfile made by fls
+OTimeline --input body.txt --output timeline.csv
+
+# one self-contained page
+OTimeline --input /mnt/evidence --output timeline.html
 ```
 
 Run `OTimeline` with no flags for the interactive menu. `--help` lists every flag.
+
+Note: reading a mounted tree can change access times of folders; mount evidence read-only.
 
 ---
 
@@ -110,12 +120,14 @@ Run `OTimeline` with no flags for the interactive menu. `--help` lists every fla
 main.go       flags, CLI / TUI dispatch and the demo
 ui.go         colours, banner, prompts and tables
 report.go     finding model, grading and TXT/MD/JSON/CSV/SARIF export
-timeline.go   the tree walk, bodyfile I/O, windowing and anomaly detection
-reference.go  bodyfile-field docs, timeline sources and USN reason codes
+timeline.go   the tree walk, bodyfile I/O, and anomaly detection
+reference.go  bodyfile fields and what the tool reads
 mitre.go      ATT&CK technique reference
 util.go       hashing, entropy, little-endian readers and FILETIME helpers
 help.go       in-app help pages
 selftest.go   round-trip and parser self-tests
+html.go      parts of the HTML page
+report_html.go  HTML report, output format and input
 ```
 
 ---

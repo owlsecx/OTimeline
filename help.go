@@ -77,7 +77,7 @@ func tuiHelp() {
 	fmt.Println("  " + col("Next page: command-line flags & examples", DIM))
 	pause()
 	clear()
-	usage()
+	printHelp()
 	fmt.Println()
 	fmt.Println("  " + col("Tip: the same reference is printed by  "+APPNAME+" --help", DIM))
 	pause()
@@ -85,8 +85,8 @@ func tuiHelp() {
 
 // ---- OWL house help content + self-test ----
 var owlHelpAbout = []string{
-	"OTimeline builds a filesystem super-timeline: it walks a directory tree and records each file's MACB times (Modified, Accessed, Changed, Birth) into a single chronological view, the way forensic tools like fls/mactime do. It flags timestamp anomalies (e.g. access before birth, or stomped times) that can indicate anti-forensic tampering.",
-	"It reads a tree directly, or parses a Sleuth-Kit bodyfile, and exports the timeline as txt / json (plus bodyfile output). It maps notable patterns to MITRE ATT&CK. Everything is read-only; it never modifies files or timestamps.",
+	"OTimeline builds a filesystem super-timeline: it walks a directory tree and records each file's MACB times (Modified, Accessed, Changed, Birth) into a single chronological view, the way forensic tools like fls/mactime do. It flags times in the future and changes before birth.",
+	"It reads a tree directly, or parses a Sleuth-Kit bodyfile, and exports the timeline as txt / md / json / csv / html, or as a bodyfile. It maps notable patterns to MITRE ATT&CK. Everything is read-only; it never modifies files or timestamps.",
 }
 
 var owlHelpFlow = []string{
@@ -96,7 +96,7 @@ var owlHelpFlow = []string{
 
 var owlHelpMenu = []owlHelpItem{
 	{"1", "Build timeline from directory: walk a path and summarise the MACB timeline and any anomalies."},
-	{"2", "List source types: the artifact/source categories OTimeline recognises."},
+	{"2", "List source types: what OTimeline reads."},
 	{"3", "Bodyfile field docs: the meaning of each field in a Sleuth-Kit bodyfile line."},
 	{"4", "ATT&CK techniques: the MITRE techniques OTimeline maps timeline findings to."},
 	{"5", "Run demo: build a timeline over a synthetic temp tree and show the report."},

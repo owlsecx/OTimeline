@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const VERSION = "1.0"
+const VERSION = "2.0.0"
 
 func writeUsageHeader(w io.Writer, extra string) {
 	fmt.Fprintf(w, "%s — %s\n", APPNAME, TAGLINE)
@@ -28,13 +28,13 @@ func writeUsageHeader(w io.Writer, extra string) {
 	fmt.Fprintf(w, "  -h, --help            Show this help\n")
 	fmt.Fprintf(w, "  --version             Print version\n")
 	fmt.Fprintf(w, "  --demo                Run self-contained demo with synthetic data\n")
-	fmt.Fprintf(w, "  --format FMT          Output format: txt|md|json|csv|sarif (default txt)\n")
+	fmt.Fprintf(w, "  --format FMT          Output format: txt|md|json|csv|sarif|html\n                        (default: from the ending of --output, else txt)\n")
 	fmt.Fprintf(w, "  --output FILE         Write report to FILE (default stdout)\n")
 	fmt.Fprintf(w, "  --no-color            Disable ANSI colors\n")
 	if extra != "" {
 		fmt.Fprintf(w, "\nTOOL OPTIONS:\n%s\n", extra)
 	}
-	fmt.Fprintf(w, "\nEXPORTS: TXT, Markdown, JSON, CSV, SARIF 2.1.0\n")
+	fmt.Fprintf(w, "\nEXPORTS: TXT, Markdown, JSON, CSV, SARIF 2.1.0, HTML\n")
 	fmt.Fprintf(w, "MITRE ATT&CK tags included on findings where applicable.\n")
 	fmt.Fprintf(w, "Grading scale: A+ … F based on finding severity weights.\n")
 }
@@ -49,38 +49,19 @@ func runDemo() *Report {
 			_ = os.Chtimes(p, time.Now().Add(48*time.Hour), time.Now().Add(48*time.Hour))
 		}
 	}
-	rep, _ := walkTimeline(dir, 1000)
-	// also emit bodyfile sample
-	var bf strings.Builder
-	for _, e := range rep.Entries {
-		bf.WriteString(entryToBodyfile(e) + "\n")
+	rep, err := buildTimeline(dir)
+	if err != nil {
+		return newReport(dir)
 	}
-	_ = bf
 	return tlToReport(rep)
 }
 
-func runToolAction(format, output, input string) int {
-	if input == "" {
-		printHelp()
-		return 2
-	}
-	rep, err := walkTimeline(input, 5000)
-	if err != nil {
-		errMsg(err.Error())
-		return 1
-	}
-	r := tlToReport(rep)
-	_ = exportReport(r, format, output)
-	printReportSummary(r)
-	return 0
-}
-
 func printHelp() {
-	extra := `  --input PATH          Directory to walk for timeline
+	extra := `  --input PATH          Folder to walk, or a Sleuth Kit bodyfile
   --path PATH           Alias for --input
   --list-sources        List timeline source types
   --list-attck          ATT&CK techniques
-  --bodyfile            Emit bodyfile lines to stdout (with --format txt)
+  --bodyfile            Write bodyfile lines only, to stdout or --output
 `
 	writeUsageHeader(os.Stdout, extra)
 }
@@ -96,7 +77,7 @@ func runCLI(args []string) int {
 	fs.BoolVar(&demo, "demo", false, "")
 	fs.BoolVar(&selftest, "selftest", false, "")
 	fs.BoolVar(&noColorFlag, "no-color", false, "")
-	fs.StringVar(&format, "format", "txt", "")
+	fs.StringVar(&format, "format", "", "")
 	fs.StringVar(&output, "output", "", "")
 	fs.StringVar(&input, "input", "", "")
 	fs.StringVar(&input, "path", "", "")
@@ -131,29 +112,34 @@ func runCLI(args []string) int {
 		return 0
 	}
 	if demo {
-		r := runDemo()
-		_ = exportReport(r, format, output)
-		printReportSummary(r)
-		return 0
+		return deliver(runDemo(), format, output)
 	}
 	if input == "" {
 		printHelp()
 		return 2
 	}
-	rep, err := walkTimeline(input, 5000)
+	rep, err := buildTimeline(input)
 	if err != nil {
 		errMsg(err.Error())
 		return 1
 	}
-	if bodyfile {
+	if bodyfile { // only bodyfile lines, ready for mactime
+		var b strings.Builder
 		for _, e := range rep.Entries {
-			fmt.Println(entryToBodyfile(e))
+			b.WriteString(entryToBodyfile(e) + "\n")
 		}
+		if output == "" || output == "-" {
+			fmt.Print(b.String())
+			return 0
+		}
+		if err := os.WriteFile(output, []byte(b.String()), 0o644); err != nil {
+			errMsg(err.Error())
+			return 1
+		}
+		okMsg(fmt.Sprintf("%d lines: %s", len(rep.Entries), output))
+		return 0
 	}
-	r := tlToReport(rep)
-	_ = exportReport(r, format, output)
-	printReportSummary(r)
-	return 0
+	return deliver(tlToReport(rep), format, output)
 }
 
 func runTUI() {
@@ -174,22 +160,32 @@ func runTUI() {
 			return
 		case "1":
 			p := prompt("directory")
-			rep, err := walkTimeline(p, 2000)
+			rep, err := buildTimeline(p)
 			if err != nil {
 				errMsg(err.Error())
 			} else {
-				printReportSummary(tlToReport(rep))
+				t := tlToReport(rep)
+				printReportSummary(t)
+				rows := t.Table.Rows
+				if len(rows) > 40 {
+					rows = rows[len(rows)-40:]
+				}
+				short := [][]string{}
+				for _, row := range rows {
+					short = append(short, []string{row[0], row[1], row[2], truncate(row[7], 70)})
+				}
+				info(fmt.Sprintf("The latest %d of %d events", len(rows), len(t.Table.Rows)))
+				table([]string{"Time (UTC)", "MACB", "Size", "Name"}, short)
+				if out := prompt("Save report as (.html .csv .json .txt .md, blank: no)"); out != "" {
+					deliver(t, "", out)
+				}
 			}
 			pause()
 		case "2":
 			table([]string{"#", "Source", "Note"}, timelineSourceRows())
 			pause()
 		case "3":
-			rows := [][]string{}
-			for _, d := range allBodyfieldDocs() {
-				rows = append(rows, []string{d})
-			}
-			table([]string{"Field"}, rows)
+			table([]string{"#", "Field", "Meaning"}, allBodyfieldDocs())
 			pause()
 		case "4":
 			table([]string{"ID", "Tactic", "Name"}, attckRows())
@@ -219,5 +215,3 @@ func main() {
 	}
 	os.Exit(runCLI(os.Args[1:]))
 }
-
-func usage() { printHelp() }
